@@ -1,0 +1,7 @@
+event_date,event_timestamp,event_name,user_pseudo_id,session_id,channel,country,device_category,transaction_id,item_id,item_name,quantity,price,currency
+2026-01-05,2026-01-05T09:00:00Z,session_start,example_user_1,example_user_1_s1,Organic Search,Sri Lanka,mobile,,,,0,0,USD
+2026-01-05,2026-01-05T09:02:00Z,view_item,example_user_1,example_user_1_s1,Organic Search,Sri Lanka,mobile,,SKU-1,Example mug,0,12.50,USD
+2026-01-05,2026-01-05T09:04:00Z,add_to_cart,example_user_1,example_user_1_s1,Organic Search,Sri Lanka,mobile,,SKU-1,Example mug,2,12.50,USD
+2026-01-05,2026-01-05T09:06:00Z,begin_checkout,example_user_1,example_user_1_s1,Organic Search,Sri Lanka,mobile,,SKU-1,Example mug,2,12.50,USD
+2026-01-05,2026-01-05T09:08:00Z,purchase,example_user_1,example_user_1_s1,Organic Search,Sri Lanka,mobile,EXAMPLE-1001,SKU-1,Example mug,2,12.50,USD
+2026-01-06,2026-01-06T14:30:00Z,session_start,example_user_2,example_user_2_s1,Direct,,desktop,,,,0,0,USD

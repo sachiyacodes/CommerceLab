@@ -11,11 +11,17 @@ REQUIRED_COLUMNS = {
 
 
 def load_events(path: str | Path) -> pd.DataFrame:
-    """Read the normalized CommerceLab event schema from CSV."""
-    frame = pd.read_csv(path)
+    """Read the normalized CommerceLab event schema from CSV. Blank countries become "Unknown"."""
+    try:
+        frame = pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        raise ValueError("The CSV file is empty. It needs a header row and at least one event row.") from None
     missing = sorted(REQUIRED_COLUMNS - set(frame.columns))
     if missing:
         raise ValueError(f"Missing required event columns: {', '.join(missing)}")
+    if frame.empty:
+        raise ValueError("The CSV file has column names but no event rows. Add at least one row.")
+    frame["country"] = frame["country"].astype(object).fillna("").astype(str).str.strip().replace("", "Unknown")
     frame["event_date"] = pd.to_datetime(frame["event_date"], errors="coerce").dt.date
     frame["event_timestamp"] = pd.to_datetime(frame["event_timestamp"], utc=True, errors="coerce")
     frame["quantity"] = pd.to_numeric(frame["quantity"], errors="coerce")

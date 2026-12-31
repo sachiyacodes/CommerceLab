@@ -14,6 +14,7 @@ from commercelab.validation import validate_events
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA = ROOT / "data" / "sample" / "events.csv"
+TEMPLATE = ROOT / "data" / "template" / "events_template.csv"
 
 st.set_page_config(page_title="CommerceLab | GA4 Analytics", layout="wide")
 st.markdown("""
@@ -32,6 +33,7 @@ h1,h2,h3 {font-family:Arial,sans-serif}
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"],
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] * {color:#334155!important}
 [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button {color:#17223b!important}
+[data-testid="stSidebar"] [data-testid="stDownloadButton"] button p {color:#17223b}
 [data-testid="stSidebar"] [data-testid="stDateInput"] input,
 [data-testid="stSidebar"] [data-testid="stMultiSelect"] input {color:#17223b!important;-webkit-text-fill-color:#17223b!important}
 [data-testid="stSidebar"] [data-testid="stDateInput"] button {color:#475569!important}
@@ -47,7 +49,8 @@ st.markdown('<div class="hero"><h1>CommerceLab</h1><p>Customer behavior and prod
 with st.sidebar:
     st.markdown("## Data source")
     upload = st.file_uploader("Upload normalized event CSV", type="csv")
-    st.caption("Expected fields are documented in docs/data_dictionary.md. Local demo needs no cloud credentials.")
+    st.download_button("Download CSV template", TEMPLATE.read_bytes(), "commercelab_events_template.csv", "text/csv")
+    st.caption("The template rows are made-up examples; replace them with your own. See docs/shop_export_guide.md to convert a shop export and docs/data_dictionary.md for each field. Local demo needs no cloud credentials.")
 
 try:
     events = load_events(upload if upload is not None else DEFAULT_DATA)
@@ -88,11 +91,16 @@ if filtered.empty:
 st.caption(f"Data: {source_label} | {len(filtered):,} filtered event rows | Validation passed")
 summary = conversion_summary(filtered, selected_currencies)
 visitors, buyers = summary["visitors"], summary["buyers"]
-ci = conversion_interval(buyers, visitors)
+ci = conversion_interval(summary["converted_visitors"], visitors)
 a, b, c, d = st.columns(4)
 a.metric("Visitors", f"{visitors:,}")
 b.metric("Purchasing users", f"{buyers:,}")
-c.metric("Visitor conversion", f"{summary['conversion_rate']:.1%}", help=f"Wilson 95% interval: {ci[0]:.1%} to {ci[1]:.1%}")
+if visitors:
+    c.metric("Visitor conversion", f"{summary['conversion_rate']:.1%}", help=f"Visitors who bought, divided by all visitors. Wilson 95% interval: {ci[0]:.1%} to {ci[1]:.1%}")
+else:
+    c.metric("Visitor conversion", "n/a", help="Needs session_start or first_visit events.")
+if summary["buyers_without_visit"]:
+    st.info(f"{summary['buyers_without_visit']:,} of {buyers:,} purchasing users have no visit event in this selection. They are left out of visitor conversion but still count in purchases and revenue.")
 currency = selected_currencies[0] if len(selected_currencies) == 1 else "Mixed currencies" if selected_currencies else "No currency selected"
 if len(selected_currencies) > 1:
     st.warning("Revenue and customer spend combine selected currencies without conversion. Select one currency for monetary comparisons.")

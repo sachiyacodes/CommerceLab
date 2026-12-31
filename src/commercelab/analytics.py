@@ -24,12 +24,19 @@ def _currency_mask(events: pd.DataFrame, currencies: list[str] | None) -> pd.Ser
 
 
 def conversion_summary(events: pd.DataFrame, currencies: list[str] | None = None) -> dict[str, float | int]:
-    visitors = int(events.loc[events.event_name.isin(["session_start", "first_visit"]), "user_pseudo_id"].nunique())
-    buyers = int(events.loc[events.event_name.eq("purchase"), "user_pseudo_id"].nunique())
+    """Summarize visitors, buyers and revenue.
+
+    Conversion counts only buyers who also have a visit event, so it can never exceed 100%.
+    Buyers without one are reported in ``buyers_without_visit``.
+    """
+    visitor_ids = set(events.loc[events.event_name.isin(["session_start", "first_visit"]), "user_pseudo_id"].dropna())
+    buyer_ids = set(events.loc[events.event_name.eq("purchase"), "user_pseudo_id"].dropna())
+    visitors, converted = len(visitor_ids), len(buyer_ids & visitor_ids)
     all_purchases = events[events.event_name.eq("purchase")]
     purchases = all_purchases[_currency_mask(all_purchases, currencies)]
-    return {"visitors": visitors, "buyers": buyers, "orders": int(all_purchases.transaction_id.nunique()),
-            "conversion_rate": buyers / visitors if visitors else 0.0,
+    return {"visitors": visitors, "buyers": len(buyer_ids), "converted_visitors": converted,
+            "buyers_without_visit": len(buyer_ids - visitor_ids), "orders": int(all_purchases.transaction_id.nunique()),
+            "conversion_rate": converted / visitors if visitors else 0.0,
             "revenue": float((purchases.price * purchases.quantity).sum())}
 
 
