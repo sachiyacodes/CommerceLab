@@ -7,13 +7,17 @@ SELECT
   CONCAT(COALESCE(user_pseudo_id, 'unknown'), '.', COALESCE(CAST((SELECT p.value.int_value FROM UNNEST(event_params) p WHERE p.key='ga_session_id') AS STRING), 'no_session')) AS session_id,
   traffic_source.source AS source,
   traffic_source.medium AS medium,
+  -- Keep in step with _channel() in src/commercelab/bigquery.py. GA4 marks direct traffic with the
+  -- explicit source '(direct)'. A missing source was never recorded, so it is 'Unassigned'.
   CASE
-    WHEN traffic_source.medium = 'organic' THEN 'Organic Search'
-    WHEN traffic_source.medium IN ('cpc','ppc','paidsearch') THEN 'Paid Search'
-    WHEN traffic_source.medium = 'email' THEN 'Email'
-    WHEN traffic_source.medium = 'affiliate' THEN 'Affiliates'
-    WHEN traffic_source.medium IN ('social','organic_social') THEN 'Social'
-    WHEN traffic_source.source = '(direct)' OR traffic_source.source IS NULL THEN 'Direct'
+    WHEN LOWER(traffic_source.medium) = 'organic' THEN 'Organic Search'
+    WHEN LOWER(traffic_source.medium) IN ('cpc','ppc','paidsearch') THEN 'Paid Search'
+    WHEN LOWER(traffic_source.medium) = 'email' THEN 'Email'
+    WHEN LOWER(traffic_source.medium) = 'affiliate' THEN 'Affiliates'
+    WHEN LOWER(traffic_source.medium) IN ('social','organic_social')
+      OR LOWER(traffic_source.source) IN ('facebook','instagram','youtube') THEN 'Social'
+    WHEN LOWER(traffic_source.source) = '(direct)' THEN 'Direct'
+    WHEN COALESCE(LOWER(traffic_source.source), '') IN ('', '(not set)') THEN 'Unassigned'
     ELSE 'Referral / Other'
   END AS channel,
   geo.country AS country, device.category AS device_category,

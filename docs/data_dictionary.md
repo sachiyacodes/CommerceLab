@@ -9,8 +9,8 @@ The CSV contract is deliberately flat. It is the output of normalization from th
 | `event_name` | text | GA4 event name, such as `session_start`, `view_item`, `add_to_cart`, or `purchase` |
 | `user_pseudo_id` | text | Pseudonymous device/browser identifier; not a person ID |
 | `session_id` | text | User plus GA session id when available; local sample session key |
-| `channel` | text | Broad attribution label derived from source/medium; demo values generated |
-| `country` | text | Country from GA4 geo export |
+| `channel` | text | Broad attribution label derived from source/medium; demo values generated. `Direct` needs GA4's explicit `(direct)` source; a missing or `(not set)` source is `Unassigned` |
+| `country` | text | Country from GA4 geo export; blank values are shown as `Unknown` |
 | `device_category` | text | Device category |
 | `transaction_id` | text | Ecommerce transaction ID, usually set on purchase |
 | `item_id` | text | Item ID, blank when no item row exists |

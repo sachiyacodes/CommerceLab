@@ -53,9 +53,18 @@ def load_public_sample(
     return raw.drop(columns=["raw_session_id", "source", "medium"])
 
 
+def _text(value: object) -> str:
+    return "" if value is None or pd.isna(value) else str(value).lower()
+
+
 def _channel(row: pd.Series) -> str:
-    source = str(row.get("source", "")).lower()
-    medium = str(row.get("medium", "")).lower()
+    """Map source/medium to a broad channel. Keep in step with sql/normalize_ga4_events.sql.
+
+    GA4 uses the explicit source "(direct)" for direct traffic. A missing source means nothing was
+    recorded, so it is "Unassigned" rather than "Direct" or "Referral / Other".
+    """
+    source = _text(row.get("source"))
+    medium = _text(row.get("medium"))
     if medium == "organic":
         return "Organic Search"
     if medium in {"cpc", "ppc", "paidsearch"}:
@@ -66,6 +75,8 @@ def _channel(row: pd.Series) -> str:
         return "Affiliates"
     if medium in {"social", "organic_social"} or source in {"facebook", "instagram", "youtube"}:
         return "Social"
-    if not source or source == "(direct)":
+    if source == "(direct)":
         return "Direct"
+    if source in {"", "(not set)"}:
+        return "Unassigned"
     return "Referral / Other"
