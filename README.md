@@ -1,8 +1,44 @@
 # CommerceLab
 
-**An end-to-end customer behavior and product analytics portfolio project built around GA4 ecommerce events.** Explore shopping funnels, acquisition, retention cohorts, product performance, customer segments, and statistical summaries in a local interactive dashboard.
+CommerceLab is a dashboard that runs on your computer and shows how people browse and buy in an online shop. Use it to see where shoppers drop out, which channels and products bring in money, and who comes back, without a cloud account.
+
+It reads shop events in the shape used by Google Analytics 4 (GA4). It opens with made-up demo data, and you can upload your own CSV.
 
 > **Data honesty:** the bundled CSV is deterministic simulated data shaped like normalized GA4 events. It is not Google's GA4 public sample. The optional BigQuery ingestion targets Google's public dataset `bigquery-public-data.ga4_obfuscated_sample_ecommerce`; running a BigQuery query still requires Google credentials and a billing project. The A/B tab is a seeded synthetic experiment for teaching analysis only.
+
+## Quick start
+
+You need Python 3.10 or newer and Git.
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/sachiyacodes/CommerceLab.git
+cd CommerceLab
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m streamlit run src/commercelab/dashboard.py
+```
+
+**Mac and Linux**
+
+```bash
+git clone https://github.com/sachiyacodes/CommerceLab.git
+cd CommerceLab
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m streamlit run src/commercelab/dashboard.py
+```
+
+Open the address Streamlit prints, usually `http://localhost:8501`. The demo data loads by itself.
+
+If you installed CommerceLab before it moved to Altair 6 and the app fails on Python 3.14, run the `pip install -e ".[dev]"` line again.
+
+## Use your own data
+
+Click **Download CSV template** in the sidebar, fill it in, and upload it. The [shop export guide](docs/shop_export_guide.md) shows how to convert an orders export, with a script for Shopify. An orders export has no visits, so visitor conversion shows `n/a` for it.
 
 ## Dashboard preview
 
@@ -23,22 +59,9 @@ The screenshot below is from the running app using the bundled simulated dataset
 - A separately labeled synthetic randomized A/B test module with a two-sided proportion z-test.
 - BigQuery SQL examples (money queries require one `@currency` parameter), tests, CI, architecture and publishing guidance.
 
-## Run locally (no cloud account required)
+## Check the install
 
-Requires Python 3.10 or newer. From the `CommerceLab` directory:
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m streamlit run src/commercelab/dashboard.py
-```
-
-Open the local URL Streamlit prints, usually `http://localhost:8501`. The app loads `data/sample/events.csv` automatically and runs without credentials. Or upload another CSV using the documented normalized schema.
-
-If you installed CommerceLab before updating its dependencies, upgrade Altair inside the virtual environment with `.\.venv\Scripts\python.exe -m pip install --upgrade "altair>=6,<7"`. Python 3.14 requires Altair 6 or newer; the project pins the compatible Altair 6 line. Then run the app command above again.
-
-To verify locally:
+**Windows (PowerShell)**
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
@@ -46,11 +69,19 @@ To verify locally:
 .\.venv\Scripts\python.exe scripts/validate_demo.py
 ```
 
+**Mac and Linux**
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/ruff check src tests scripts
+.venv/bin/python scripts/validate_demo.py
+```
+
 ## Reproduce the demo data
 
-The CSV generator uses Node.js and a fixed seed; it requires no network access:
+The CSV generator uses Node.js and a fixed seed; it requires no network access. The command is the same on every system:
 
-```powershell
+```text
 node scripts/generate_demo_data.js
 ```
 
@@ -58,12 +89,22 @@ The generator overwrites only `data/sample/events.csv` and its provenance note. 
 
 ## Optional public BigQuery sample
 
-The source is [Google's public GA4 ecommerce sample](https://support.google.com/analytics/answer/10937659), covering sample dates from 2020-11-01 through 2021-01-31. See [Google's GA4 BigQuery export documentation](https://support.google.com/analytics/answer/7029846) and the dataset reference. Query jobs need a Google Cloud project with billing enabled, even though the source data is public. Install the optional connector and authenticate using Application Default Credentials:
+The source is [Google's public GA4 ecommerce sample](https://support.google.com/analytics/answer/10937659), covering sample dates from 2020-11-01 through 2021-01-31. See [Google's GA4 BigQuery export documentation](https://support.google.com/analytics/answer/7029846) and the dataset reference. Query jobs need a Google Cloud project with billing enabled, even though the source data is public. Install the optional connector and authenticate using Application Default Credentials.
+
+**Windows (PowerShell)**
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[bigquery]"
 gcloud auth application-default login
 $env:GOOGLE_CLOUD_PROJECT = "your-billing-project-id"
+```
+
+**Mac and Linux**
+
+```bash
+.venv/bin/python -m pip install -e ".[bigquery]"
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT="your-billing-project-id"
 ```
 
 Use `scripts/ingest_bigquery.py` to query and save normalized rows, or call `commercelab.bigquery.load_public_sample()` directly. The corresponding extraction query is in `sql/normalize_ga4_events.sql`. For example:
@@ -72,13 +113,17 @@ Use `scripts/ingest_bigquery.py` to query and save normalized rows, or call `com
 .\.venv\Scripts\python.exe scripts/ingest_bigquery.py --start-date 20201101 --end-date 20210131 --output data/processed/public_ga4_events.csv
 ```
 
+```bash
+.venv/bin/python scripts/ingest_bigquery.py --start-date 20201101 --end-date 20210131 --output data/processed/public_ga4_events.csv
+```
+
 Review date bounds and query bytes before running; this is a real cloud query and can incur charges. Public table schema can evolve, so the query may need updates if Google changes it.
 
 ## Analytics definitions and limits
 
 - **Funnel:** distinct users with each event over the selected range. Stage counts are not sequenced by session, so this is reach by event, not a path analysis.
-- **Conversion:** distinct purchasers divided by users with a `session_start` or `first_visit` event in the filtered rows. It is a window-level descriptive ratio.
-- **Acquisition:** local labels summarize the channel column. BigQuery's sample uses first-user `traffic_source` fields, not reliable session attribution; interpret channel comparisons accordingly.
+- **Conversion:** users with both a purchase and a visit (`session_start` or `first_visit`), divided by all users with a visit in the filtered rows. The app says how many buyers had no visit event; they are left out of this ratio but still count in purchases and revenue. It is a window-level descriptive ratio.
+- **Acquisition:** local labels summarize the channel column. BigQuery's sample uses first-user `traffic_source` fields, not reliable session attribution; interpret channel comparisons accordingly. `Direct` means GA4 recorded `(direct)`; a missing source is `Unassigned`.
 - **Retention:** a customer is active in a month if they have a `session_start` or `purchase`; cohort is the first month visible in the selected data window. Partial months and selected date windows affect rates.
 - **RFM:** rules operate only on purchases visible in the selected window, with an arbitrary 45-day at-risk cutoff. This is illustrative, not a validated customer value model.
 - **Statistics:** Wilson interval and percentile bootstrap are descriptive. They do not remove selection bias, missing events, or tracking error. The revenue-currency filter applies to monetary metrics only; visitor/event counts remain across the selected dates and countries. Choose one currency for comparisons; no currency conversion is applied, and missing currency is labeled `Unknown`.
@@ -92,7 +137,8 @@ See [docs/architecture.md](docs/architecture.md), [docs/data_dictionary.md](docs
 CommerceLab/
 ├── .github/workflows/ci.yml
 ├── data/sample/               # deterministic simulated event CSV
-├── docs/                      # architecture, data dictionary, publishing checklist
+├── data/template/             # CSV to fill in, with made-up example rows
+├── docs/                      # architecture, data dictionary, shop export guide, publishing checklist
 ├── screenshots/               # desktop and mobile captures from the running app
 ├── scripts/                   # sample generator and validation command
 ├── sql/                       # BigQuery extraction and analytics
